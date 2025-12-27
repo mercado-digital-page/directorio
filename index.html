@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space | MD</title>
+  <link rel="shortcut icon" href="favicon.png">
+  
+  <!-- Estilos Base & Fuentes -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Iconify -->
+  <script src="https://code.iconify.design/3/3.1.1/iconify.min.js"></script>
+
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Montserrat', sans-serif;
+      box-sizing: border-box;
+      outline: none;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    
+    /* Animaciones Personalizadas */
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .dropdown-animate { animation: fadeInDown 0.2s ease-out forwards; }
+
+    /* Animación dorada para Socios */
+    @keyframes gold-shine {
+      0%, 100% { border-color: #fbbf24; box-shadow: 0 0 5px rgba(251, 191, 36, 0.3); }
+      50% { border-color: #f59e0b; box-shadow: 0 0 15px rgba(245, 158, 11, 0.6); }
+    }
+    .partner-card {
+       animation: gold-shine 3s ease-in-out infinite;
+       border-width: 2px;
+    }
+    
+    /* Ocultar Scrollbar pero permitir scroll */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans selection:bg-gray-900 selection:text-white pb-12">
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // --- 1. DATOS (JSON) ---
+    const COMPANIES_DATA = [
+      {
+        "id": 1,
+        "name": "Pasta del Rey",
+        "space": "Gastronomía",
+        "type": "Restaurante",
+        "actionType": "menu",
+        "color": "#4A0404", 
+        "tier": "partner", 
+        "whatsapp": "51900000001",
+        "location": "San Isidro",
+        "description": "Pastas artesanales. La experiencia culinaria definitiva con el toque de la nonna.",
+        "isSponsor": true
+      },
+      {
+        "id": 2,
+        "name": "TecnoKraut Solutions",
+        "space": "Tecnología",
+        "type": "Software",
+        "actionType": "ecommerce",
+        "color": "#0F172A", 
+        "tier": "partner",
+        "whatsapp": "51900000002",
+        "location": "Miraflores",
+        "description": "Ingeniería de software con lógica implacable y arquitectura escalable.",
+        "isSponsor": true
+      },
+      {
+        "id": 3,
+        "name": "Mapache Verde",
+        "space": "Consultoría",
+        "type": "Ambiental",
+        "actionType": "funnel",
+        "color": "#14532D", 
+        "tier": "boosted",
+        "whatsapp": "51900000003",
+        "location": "La Molina",
+        "description": "Estrategias ambientales de alto impacto para empresas conscientes."
+      },
+      {
+        "id": 6,
+        "name": "Constructora Roca",
+        "space": "Consultoría",
+        "type": "Ingeniería",
+        "actionType": "web",
+        "color": "#27272a",
+        "tier": "partner",
+        "whatsapp": "51900000006",
+        "location": "San Borja",
+        "description": "Edificaciones sólidas con arquitectura moderna.",
+        "isSponsor": true
+      },
+      {
+        "id": 7,
+        "name": "Sushi Zen",
+        "space": "Gastronomía",
+        "type": "Japonesa",
+        "actionType": "menu",
+        "color": "#be123c",
+        "tier": "boosted",
+        "whatsapp": "51900000007",
+        "location": "Miraflores",
+        "description": "El verdadero sabor japonés en Lima."
+      },
+      {
+        "id": 13,
+        "name": "Code School",
+        "space": "Educación",
+        "type": "Academia",
+        "actionType": "web",
+        "color": "#1e1b4b",
+        "tier": "partner",
+        "whatsapp": "51900000013",
+        "location": "San Isidro",
+        "description": "Aprende a programar desde cero hasta experto.",
+        "isSponsor": true
+      },
+       {
+        "id": 14,
+        "name": "Pizza Planet",
+        "space": "Gastronomía",
+        "type": "Pizzería",
+        "actionType": "menu",
+        "color": "#d97706",
+        "tier": "boosted",
+        "whatsapp": "51900000014",
+        "location": "Surco",
+        "description": "Las mejores pizzas al horno de leña.",
+        "isSponsor": true
+      },
+      {
+        "id": 4,
+        "name": "Librería La Verdad",
+        "space": "Educación",
+        "type": "Librería",
+        "color": "#374151", 
+        "tier": "standard", 
+        "whatsapp": "51900000004",
+        "location": "Online",
+        "description": "Recursos teológicos y crecimiento espiritual."
+      },
+      {
+        "id": 8,
+        "name": "Clínica Sanar",
+        "space": "Salud",
+        "type": "Clínica",
+        "actionType": "web",
+        "color": "#0e7490",
+        "tier": "standard",
+        "whatsapp": "51900000008",
+        "location": "San Isidro",
+        "description": "Especialistas en medicina deportiva.",
+      },
+      {
+        "id": 16,
+        "name": "Abogados & Asoc.",
+        "space": "Servicios",
+        "type": "Legal",
+        "actionType": "funnel",
+        "color": "#000000",
+        "tier": "standard",
+        "whatsapp": "51900000016",
+        "location": "San Isidro",
+        "description": "Defensa legal corporativa.",
+      }
+    ];
+
+    // --- 2. COMPONENTES HELPER ---
+    const Icon = ({ icon, className }) => {
+      const iconRef = useRef(null);
+      const iconMap = {
+        'zap': 'lucide:zap',
+        'search': 'lucide:search',
+        'map-pin': 'lucide:map-pin',
+        'star': 'lucide:star',
+        'filter': 'lucide:filter',
+        'chevron-down': 'lucide:chevron-down',
+        'check': 'lucide:check',
+        'sliders-horizontal': 'lucide:sliders-horizontal',
+        'heart': 'lucide:heart',
+        'rocket': 'lucide:rocket',
+        'bookmark': 'lucide:bookmark',
+        'utensils': 'lucide:utensils',
+        'shopping-bag': 'lucide:shopping-bag',
+        'globe': 'lucide:globe',
+        'magnet': 'lucide:magnet',
+        'menu': 'lucide:menu',
+        'x': 'lucide:x'
+      };
+      const iconName = iconMap[icon] || icon;
+      return (
+        <span ref={iconRef} className={`iconify ${className}`} data-icon={iconName} data-inline="false"></span>
+      );
+    };
+
+    // --- 3. APP PRINCIPAL ---
+    const DirectoryApp = () => {
+      const [searchTerm, setSearchTerm] = useState('');
+      
+      const [activeSpace, setActiveSpace] = useState('Todos'); 
+      const [activeSubFilter, setActiveSubFilter] = useState('Todos'); 
+      const [activeLocation, setActiveLocation] = useState('Todas las zonas'); 
+      const [showMyList, setShowMyList] = useState(false);
+      
+      // LIKES CON LOCALSTORAGE
+      const [likedCompanies, setLikedCompanies] = useState(() => {
+        const saved = localStorage.getItem('space_likes');
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      useEffect(() => {
+        localStorage.setItem('space_likes', JSON.stringify(likedCompanies));
+      }, [likedCompanies]);
+
+      // PUNTAJES DE ORDENAMIENTO (Persistentes durante la sesión para evitar saltos)
+      const [sortScores] = useState(() => {
+        const scores = {};
+        COMPANIES_DATA.forEach(c => {
+          let weight = 1;
+          if (c.tier === 'partner') weight = 4; // Socio x4
+          if (c.tier === 'boosted') weight = 2; // Boost x2
+          scores[c.id] = Math.random() * weight;
+        });
+        return scores;
+      });
+      
+      // UI States
+      const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+      const [isFilterOpen, setIsFilterOpen] = useState(false);
+      const [isVisible, setIsVisible] = useState(true);
+      const [lastScrollY, setLastScrollY] = useState(0);
+      
+      // Slider State
+      const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+
+      const dropdownRef = useRef(null);
+      const filterRef = useRef(null);
+
+      // --- LOGICA NAVBAR SCROLL ---
+      useEffect(() => {
+        const controlNavbar = () => {
+          if (window.scrollY > lastScrollY && window.scrollY > 100) {
+            setIsVisible(false);
+            setIsDropdownOpen(false);
+            setIsFilterOpen(false);
+          } else {
+            setIsVisible(true);
+          }
+          setLastScrollY(window.scrollY);
+        };
+        window.addEventListener('scroll', controlNavbar);
+        
+        const handleClickOutside = (event) => {
+          if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+            setIsDropdownOpen(false);
+          }
+          if (filterRef.current && !filterRef.current.contains(event.target)) {
+            setIsFilterOpen(false);
+          }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+          window.removeEventListener('scroll', controlNavbar);
+          document.removeEventListener("mousedown", handleClickOutside);
+        };
+      }, [lastScrollY]);
+
+      // --- LOGICA DE FILTRADO Y ORDENAMIENTO ESTABLE ---
+      const processedCompanies = useMemo(() => {
+        let result = activeSpace === 'Todos' 
+          ? COMPANIES_DATA 
+          : COMPANIES_DATA.filter(c => c.space === activeSpace);
+
+        if (showMyList) {
+          result = result.filter(c => likedCompanies.includes(c.id));
+        }
+
+        // 1. Filtrar
+        const filtered = result.filter(c => {
+          const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                c.description.toLowerCase().includes(searchTerm.toLowerCase());
+          const matchesSubFilter = activeSubFilter === 'Todos' || c.type === activeSubFilter;
+          const matchesLocation = activeLocation === 'Todas las zonas' || c.location === activeLocation;
+          return matchesSearch && matchesSubFilter && matchesLocation;
+        });
+
+        // 2. Ordenar usando los puntajes pre-calculados (Estabilidad)
+        return filtered.sort((a, b) => sortScores[b.id] - sortScores[a.id]);
+
+      }, [activeSpace, activeSubFilter, activeLocation, searchTerm, showMyList, likedCompanies, sortScores]);
+
+      // --- LOGICA BANNER ---
+      const activeSponsors = useMemo(() => {
+        return COMPANIES_DATA.filter(c => 
+          c.isSponsor && (activeSpace === 'Todos' || c.space === activeSpace)
+        );
+      }, [activeSpace]);
+
+      useEffect(() => {
+        const interval = setInterval(() => {
+          if (activeSponsors.length > 1) {
+            setCurrentBannerIndex((prev) => (prev + 1) % activeSponsors.length);
+          }
+        }, 4000);
+        return () => clearInterval(interval);
+      }, [activeSponsors.length]);
+
+      useEffect(() => {
+        setCurrentBannerIndex(0);
+      }, [activeSpace]);
+
+      // --- HANDLERS ---
+      const toggleLike = (id) => {
+        if (likedCompanies.includes(id)) {
+          setLikedCompanies(prev => prev.filter(item => item !== id));
+        } else {
+          setLikedCompanies(prev => [...prev, id]);
+        }
+      };
+
+      const handleSpaceChange = (space) => {
+        setActiveSpace(space);
+        setActiveSubFilter('Todos');
+        setActiveLocation('Todas las zonas');
+        setIsDropdownOpen(false);
+        setShowMyList(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleLocationChange = (loc) => {
+        setActiveLocation(loc);
+        setIsFilterOpen(false);
+      }
+
+      // Mapeo UI
+      const getActionIcon = (actionType) => {
+        switch (actionType) {
+          case 'menu': return 'utensils';
+          case 'ecommerce': return 'shopping-bag';
+          case 'web': return 'globe';
+          case 'funnel': return 'magnet';
+          default: return null;
+        }
+      };
+      
+      const getActionLabel = (actionType) => {
+         switch (actionType) {
+          case 'menu': return 'Ver Menú';
+          case 'ecommerce': return 'Ir a Tienda';
+          case 'web': return 'Sitio Web';
+          case 'funnel': return 'Empezar';
+          default: return null;
+        }
+      };
+
+      const spacesList = ['Todos', ...new Set(COMPANIES_DATA.map(c => c.space))];
+      // Para los filtros UI usamos la data filtrada base para no mostrar opciones vacías
+      const companiesInContext = activeSpace === 'Todos' ? COMPANIES_DATA : COMPANIES_DATA.filter(c => c.space === activeSpace);
+      const availableSubFilters = ['Todos', ...new Set(companiesInContext.map(c => c.type))];
+      const availableLocations = ['Todas las zonas', ...new Set(companiesInContext.map(c => c.location))];
+
+      return (
+        <React.Fragment>
+          {/* --- HEADER NAVBAR --- */}
+          <header 
+            className={`fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 transition-transform duration-300 ease-in-out ${
+              isVisible ? 'translate-y-0' : '-translate-y-full'
+            }`}
+          >
+            <div className="max-w-6xl mx-auto px-4 pt-3 pb-3">
+              {/* Top Bar */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
+                
+                {/* Título SPACE Dropdown */}
+                <div className="relative" ref={dropdownRef}>
+                  <button 
+                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                    className="flex items-center gap-2 group outline-none"
+                  >
+                    <div className="bg-black text-white p-1.5 rounded-lg group-hover:rotate-12 transition-transform duration-300 flex items-center justify-center">
+                      <Icon icon="zap" className="text-xl text-white" />
+                    </div>
+                    <h1 className="text-2xl font-black tracking-tighter text-gray-900 flex items-center gap-1 uppercase">
+                      {activeSpace === 'Todos' ? 'SPACE' : activeSpace}
+                      <Icon icon="chevron-down" className={`text-xl transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                    </h1>
+                  </button>
+
+                  {/* Menú de Spaces */}
+                  {isDropdownOpen && (
+                    <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-gray-100 p-2 z-50 dropdown-animate">
+                      <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-3 py-2">
+                        Cambiar Dimensión
+                      </div>
+                      {spacesList.map((space) => (
+                        <button
+                          key={space}
+                          onClick={() => handleSpaceChange(space)}
+                          className={`w-full text-left px-3 py-3 rounded-xl text-sm font-bold flex items-center justify-between transition-colors ${
+                            activeSpace === space 
+                              ? 'bg-gray-50 text-black' 
+                              : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                          }`}
+                        >
+                          {space}
+                          {activeSpace === space && <Icon icon="check" className="text-green-600" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Buscador + Filtro Zona + Mi Lista */}
+                <div className="flex flex-wrap md:flex-nowrap gap-2 w-full md:w-auto">
+                  <button
+                    onClick={() => setShowMyList(!showMyList)}
+                    className={`px-3 py-2.5 rounded-xl flex items-center justify-center transition-all border ${
+                      showMyList 
+                        ? 'bg-rose-50 border-rose-200 text-rose-600 shadow-sm' 
+                        : 'bg-white border-gray-200 text-gray-400 hover:text-gray-600'
+                    }`}
+                    title="Mi Lista Privada"
+                  >
+                    <Icon icon="bookmark" className={`text-xl ${showMyList ? 'text-rose-600' : ''}`} />
+                    {showMyList && <span className="ml-2 text-xs font-bold hidden md:inline">Mi Lista</span>}
+                  </button>
+
+                  <div className="relative group flex-1 md:w-56">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Icon icon="search" className="text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      className="block w-full pl-9 pr-4 py-2.5 bg-gray-100 border-none rounded-xl text-sm font-semibold focus:ring-2 focus:ring-black focus:bg-white transition-all outline-none placeholder-gray-500"
+                      placeholder={showMyList ? "Buscar en mis guardados..." : `Buscar en ${activeSpace}...`}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+
+                  {/* BOTÓN DE FILTRO (Ubicación) */}
+                  <div className="relative" ref={filterRef}>
+                    <button
+                      onClick={() => setIsFilterOpen(!isFilterOpen)}
+                      className={`h-full px-3 rounded-xl flex items-center justify-center gap-2 transition-all ${
+                        activeLocation !== 'Todas las zonas' 
+                          ? 'bg-black text-white shadow-md' 
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      <Icon icon="sliders-horizontal" className="text-xl" />
+                      {activeLocation !== 'Todas las zonas' && (
+                        <span className="ml-1 text-xs font-bold hidden md:inline">{activeLocation}</span>
+                      )}
+                    </button>
+
+                    {isFilterOpen && (
+                      <div className="absolute top-full right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 p-2 z-50 dropdown-animate overflow-hidden">
+                        <div className="flex justify-between items-center px-3 py-2 border-b border-gray-50 mb-1">
+                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                            Filtrar por Zona
+                          </span>
+                          {activeLocation !== 'Todas las zonas' && (
+                             <button onClick={() => handleLocationChange('Todas las zonas')} className="text-[10px] text-red-500 font-bold hover:underline">
+                               Borrar
+                             </button>
+                          )}
+                        </div>
+                        <div className="max-h-60 overflow-y-auto pr-1">
+                          {availableLocations.map((loc) => (
+                            <button
+                              key={loc}
+                              onClick={() => handleLocationChange(loc)}
+                              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between transition-colors mb-0.5 ${
+                                activeLocation === loc 
+                                  ? 'bg-gray-100 text-black font-bold' 
+                                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                              }`}
+                            >
+                              {loc}
+                              {activeLocation === loc && <Icon icon="check" className="text-black" />}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sub-filtros */}
+              {activeSpace !== 'Todos' && availableSubFilters.length > 1 && !showMyList && (
+                <div className="border-t border-gray-50 pt-2 flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mr-1 flex-shrink-0">
+                    Tipo:
+                  </span>
+                  {availableSubFilters.map((sub) => (
+                    <button
+                      key={sub}
+                      onClick={() => setActiveSubFilter(sub)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all duration-300 border ${
+                        activeSubFilter === sub 
+                          ? 'bg-gray-900 text-white border-gray-900 shadow-md transform scale-105' 
+                          : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400 hover:bg-gray-50'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </div>
+              )}
+              
+              {showMyList && (
+                <div className="border-t border-gray-50 pt-2 pb-1">
+                  <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-md">
+                    ❤️ Estás viendo tu lista privada
+                  </span>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Spacer Dinámico (Ajustado) */}
+          <div className={`${activeSpace === 'Todos' ? 'h-32 md:h-36' : 'h-40 md:h-44'}`}></div>
+
+          <main className="max-w-6xl mx-auto px-4 pb-8 pt-4">
+            
+            {/* --- BANNER PUBLICIDAD --- */}
+            {!showMyList && activeSponsors.length > 0 && !searchTerm && activeSubFilter === 'Todos' && activeLocation === 'Todas las zonas' && (
+              <div className="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="flex justify-between items-baseline mb-2 px-1">
+                   <h3 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400">
+                     DESTACADOS
+                   </h3>
+                   {activeSponsors.length > 1 && (
+                     <div className="flex gap-1">
+                       {activeSponsors.map((_, idx) => (
+                         <div 
+                          key={idx} 
+                          className={`h-1 rounded-full transition-all duration-500 ${idx === currentBannerIndex ? 'w-6 bg-black' : 'w-1 bg-gray-300'}`}
+                         />
+                       ))}
+                     </div>
+                   )}
+                </div>
+                
+                <div className="relative group/slider">
+                  <div 
+                    className="relative w-full rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row min-h-[200px] transition-all duration-500"
+                    style={{ backgroundColor: activeSponsors[currentBannerIndex].color }}
+                  >
+                     <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
+                     
+                     <div className="relative z-10 p-6 md:p-10 flex items-center justify-center md:justify-start md:w-1/3 bg-black/10 backdrop-blur-sm">
+                        <div className="w-28 h-28 bg-white rounded-2xl flex items-center justify-center text-5xl font-black shadow-lg transform -rotate-3 transition-transform duration-500" style={{ color: activeSponsors[currentBannerIndex].color }}>
+                          {activeSponsors[currentBannerIndex].name.charAt(0)}
+                        </div>
+                     </div>
+
+                     <div className="relative z-10 p-6 md:p-10 flex-1 flex flex-col justify-center text-white">
+                       <div className="flex flex-wrap items-center gap-2 mb-3">
+                          <span className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-white border border-white/20">
+                            {activeSponsors[currentBannerIndex].space}
+                          </span>
+                          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded-full">
+                             <Icon icon="map-pin" className="text-white" /> {activeSponsors[currentBannerIndex].location}
+                          </span>
+                       </div>
+                       <h2 className="text-3xl md:text-4xl font-black leading-tight mb-2 animate-in fade-in zoom-in duration-300">
+                         {activeSponsors[currentBannerIndex].name}
+                       </h2>
+                       <p className="text-white/90 font-medium text-sm md:text-base mb-6 max-w-lg leading-relaxed opacity-90 line-clamp-2">
+                         {activeSponsors[currentBannerIndex].description}
+                       </p>
+                       
+                       <div className="flex gap-3">
+                         <a 
+                            href={`https://wa.me/${activeSponsors[currentBannerIndex].whatsapp}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-xl font-bold text-sm hover:bg-gray-100 transition-transform active:scale-95 shadow-xl"
+                         >
+                            <Icon icon="zap" className="text-black" />
+                            Contactar
+                         </a>
+                         
+                         {/* Banner Secondary Action */}
+                         {activeSponsors[currentBannerIndex].actionType && (
+                            <button className="inline-flex items-center gap-2 bg-black/30 backdrop-blur-md text-white border border-white/20 px-6 py-3 rounded-xl font-bold text-sm hover:bg-black/40 transition-transform active:scale-95 shadow-xl">
+                              <Icon icon={getActionIcon(activeSponsors[currentBannerIndex].actionType)} className="text-white" />
+                              {getActionLabel(activeSponsors[currentBannerIndex].actionType)}
+                            </button>
+                         )}
+                       </div>
+                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* --- CARD LIST (Responsive Grid Updated) --- */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {processedCompanies.map((company) => {
+                const actionIcon = company.actionType ? getActionIcon(company.actionType) : null;
+                
+                return (
+                  <div 
+                    key={company.id}
+                    className={`group relative flex flex-col bg-white rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                      company.tier === 'partner' 
+                        ? 'partner-card shadow-2xl' 
+                        : 'shadow-sm border border-gray-100'
+                    }`}
+                  >
+                    {/* STATUS BADGES */}
+                    <div className="absolute top-4 left-4 z-20 flex flex-col gap-2 items-start">
+                      {company.tier === 'partner' && (
+                        <span className="bg-yellow-400 text-black font-extrabold px-3 py-1 rounded-full text-[10px] uppercase shadow-lg tracking-wider animate-pulse">
+                          SOCIO
+                        </span>
+                      )}
+                      {company.tier === 'boosted' && (
+                        <span className="bg-blue-600 text-white font-extrabold px-3 py-1 rounded-full text-[10px] uppercase shadow-lg tracking-wider">
+                          BOOST
+                        </span>
+                      )}
+                    </div>
+
+                    {/* LIKE BUTTON */}
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleLike(company.id);
+                      }}
+                      className="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-white/20 backdrop-blur-md hover:bg-white transition-all shadow-sm group/heart"
+                    >
+                      <Icon 
+                        icon="heart" 
+                        className={`text-xl transition-colors ${likedCompanies.includes(company.id) ? 'text-rose-500' : 'text-white group-hover/heart:text-rose-500'}`} 
+                      />
+                    </button>
+
+                    {/* HEADER COLOR */}
+                    <div 
+                      className="h-32 w-full relative"
+                      style={{ 
+                        backgroundColor: company.color,
+                        backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px)`,
+                        backgroundSize: '12px 12px' 
+                      }}
+                    >
+                       {/* UBICACIÓN */}
+                       <div className="absolute bottom-4 right-4 bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 text-white border border-white/10 shadow-sm z-10">
+                          <Icon icon="map-pin" className="text-white/90" />
+                          <span className="text-[10px] font-bold uppercase tracking-wider">{company.location}</span>
+                       </div>
+                    </div>
+
+                    <div className="px-7 pb-7 pt-0 flex-1 flex flex-col relative z-10">
+                      
+                      {/* LOGO */}
+                      <div className="flex justify-between items-end -mt-12 mb-4">
+                        <div 
+                          className="w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-black text-white shadow-xl border-[5px] border-white"
+                          style={{ backgroundColor: company.color }}
+                        >
+                          {company.name.charAt(0)}
+                        </div>
+                      </div>
+
+                      {/* INFO */}
+                      <div className="mb-6">
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight mb-2 group-hover:text-blue-900 transition-colors">
+                          {company.name}
+                        </h2>
+                        <p className="text-sm text-gray-500 leading-relaxed font-medium line-clamp-2 mb-4">
+                          {company.description}
+                        </p>
+                        
+                        {/* TAGS (SPACE CLICKABLE) */}
+                        <div className="flex flex-wrap gap-2">
+                          <button 
+                            onClick={(e) => { e.stopPropagation(); handleSpaceChange(company.space); }}
+                            className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600 border border-gray-200 hover:bg-black hover:text-white transition-colors cursor-pointer"
+                          >
+                            {company.space}
+                          </button>
+                          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-gray-50 text-gray-400 border border-gray-100 cursor-default">
+                            {company.type}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* BOTONES DE ACCIÓN */}
+                      <div className="mt-auto pt-4 border-t border-gray-50 flex gap-2">
+                        {/* WhatsApp */}
+                        <a 
+                          href={`https://wa.me/${company.whatsapp}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 relative overflow-hidden rounded-xl group/btn transition-transform active:scale-[0.98] shadow-lg shadow-gray-200"
+                          style={{ backgroundColor: company.color }}
+                        >
+                          <div className="relative px-4 py-3.5 flex items-center justify-center gap-2 text-white font-bold text-sm tracking-wide">
+                            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                            </svg>
+                            <span>Contactar</span>
+                          </div>
+                        </a>
+
+                        {/* Botón Secundario */}
+                        {actionIcon && (
+                           <button 
+                             className="relative overflow-hidden rounded-xl group/btn transition-transform active:scale-[0.98] w-14 flex items-center justify-center text-white shadow-lg"
+                             style={{ backgroundColor: company.color }}
+                           >
+                             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover/btn:opacity-100 transition-opacity"></div>
+                             <Icon icon={actionIcon} className="text-xl" />
+                           </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Empty State */}
+            {processedCompanies.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-20 text-center opacity-50">
+                <Icon icon="filter" className="text-4xl text-gray-300 mb-3" />
+                <p className="text-sm font-semibold text-gray-400">
+                  {activeSpace === 'Todos' ? 'El espacio está vacío.' : `No hay ${activeSubFilter !== 'Todos' ? activeSubFilter : 'nada'} en ${activeLocation}.`}
+                </p>
+              </div>
+            )}
+          </main>
+        </React.Fragment>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<DirectoryApp />);
+  </script>
+</body>
+</html>
